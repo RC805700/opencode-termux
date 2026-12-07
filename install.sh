@@ -158,12 +158,20 @@ install_termux_packages() {
 # A piped script has no source directory. Adopt an existing clean clone when
 # possible, moving it to the managed location so users do not keep two clones.
 is_project_checkout() {
-  local dir="$1" remote
+  local dir="$1" remote normalized
   [[ -f "$dir/release-checksums.json" && -f "$dir/install.sh" ]] || return 1
   git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
   remote="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
-  case "$remote" in
-    https://github.com/C04-wq/opencode-termux.git|https://github.com/C04-wq/opencode-termux|git@github.com:C04-wq/opencode-termux.git|ssh://git@github.com/C04-wq/opencode-termux.git) return 0 ;;
+  # Accept the canonical repository and its known maintained forks. Normalize
+  # the common HTTPS, SSH and scp-like remote forms before matching.
+  normalized="$remote"
+  normalized="${normalized#ssh://git@github.com/}"
+  normalized="${normalized#git@github.com:}"
+  normalized="${normalized#https://github.com/}"
+  normalized="${normalized#http://github.com/}"
+  normalized="${normalized%.git}"
+  case "$normalized" in
+    C04-wq/opencode-termux|Spectra010s/opencode-termux|RC805700/opencode-termux) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -184,7 +192,7 @@ if ! is_project_checkout "$REPO_DIR"; then
 
   if [[ -d "$SOURCE_REPO/.git" ]]; then
     is_project_checkout "$SOURCE_REPO" || {
-      echo "Error: $SOURCE_REPO is not a clone of C04-wq/opencode-termux." >&2
+      echo "Error: $SOURCE_REPO is not a clone of this project's repository." >&2
       exit 1
     }
     REPO_DIR="$SOURCE_REPO"
@@ -221,7 +229,7 @@ if ! is_project_checkout "$REPO_DIR"; then
     fi
   else
     REPO_DIR="$SOURCE_REPO"
-    run_quiet git clone -- https://github.com/C04-wq/opencode-termux.git "$REPO_DIR"
+    run_quiet git clone -- https://github.com/RC805700/opencode-termux.git "$REPO_DIR"
   fi
   is_project_checkout "$REPO_DIR" || { echo "Error: repository checkout is incomplete." >&2; exit 1; }
   exec bash "$REPO_DIR/install.sh" "$@"
@@ -258,7 +266,7 @@ if [[ "$RELEASE_TAG" != "v$VERSION" ]]; then
     exit 1
   }
 fi
-[[ ( "$SOURCE_REPO_PIN" == "C04-wq/opencode-termux" || "$SOURCE_REPO_PIN" == "Spectra010s/opencode-termux" ) && "$RUNTIME_ID" == "android-bionic-bun-v1" ]] || {
+[[ ( "$SOURCE_REPO_PIN" == "RC805700/opencode-termux" || "$SOURCE_REPO_PIN" == "C04-wq/opencode-termux" || "$SOURCE_REPO_PIN" == "Spectra010s/opencode-termux" ) && "$RUNTIME_ID" == "android-bionic-bun-v1" ]] || {
   echo "Error: native runtime source is not an approved release." >&2
   exit 1
 }
@@ -373,6 +381,24 @@ chmod 600 "$NEW/.opencode-termux-runtime-id"
 printf '%s\n' "$HASH" > "$NEW/.opencode-termux-archive-sha256"
 chmod 600 "$NEW/.opencode-termux-archive-sha256"
 cp "$REPO_DIR/THIRD_PARTY_NOTICES.md" "$NEW/THIRD_PARTY_NOTICES.md"
+# On-device patcher: rebuilds the JavaScript bundle from pinned upstream source
+# while reusing the verified Bionic native modules. It lives inside the runtime
+# so an update does not depend on an external checkout.
+PATCHER_SRC="$REPO_DIR/patcher"
+[[ -f "$PATCHER_SRC/patch.sh" && -f "$PATCHER_SRC/patch.py" ]] || {
+  echo "Error: on-device patcher payload is missing from the repository checkout." >&2
+  exit 1
+}
+rm -rf "$NEW/patcher"
+cp -a "$PATCHER_SRC" "$NEW/patcher"
+mkdir -p "$NEW/patcher/tools"
+for tool in patch-opencode-source.py patch-opencode-bundle.py patch-opentui-ffi.py patch-opentui-loader.py patch-fff-android.py upstream_tags.py; do
+  [[ -f "$REPO_DIR/tools/$tool" ]] || { echo "Error: patcher tool missing: tools/$tool" >&2; exit 1; }
+  cp "$REPO_DIR/tools/$tool" "$NEW/patcher/tools/$tool"
+done
+cp "$REPO_DIR/tools/supply-chain-lock.json" "$NEW/patcher/supply-chain-lock.json"
+chmod 755 "$NEW/patcher/patch.sh"
+chmod 644 "$NEW/patcher/patch.py" "$NEW/patcher/tools/"*
 if [[ -e "$RUNTIME" ]]; then BACKUP="$PREFIX/lib/.opencode-termux-backup-$$"; mv "$RUNTIME" "$BACKUP"; fi
 if ! mv "$NEW" "$RUNTIME"; then
   [[ -n "$BACKUP" && -d "$BACKUP" ]] && mv "$BACKUP" "$RUNTIME"
@@ -390,7 +416,7 @@ PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 export OPENCODE_LAUNCHER="$PREFIX/bin/opencode"
 RUNTIME="$PREFIX/lib/opencode-termux"
 REPO_DIR="$(cat "$RUNTIME/.opencode-termux-repo-dir" 2>/dev/null || true)"
-UPDATE_URL="https://raw.githubusercontent.com/C04-wq/opencode-termux/main/release-checksums.json"
+UPDATE_URL="https://raw.githubusercontent.com/RC805700/opencode-termux/master/release-checksums.json"
 
 # Check GitHub quietly. A network/API failure must never prevent OpenCode from starting.
 if [[ -n "$REPO_DIR" && -t 0 && -t 1 ]] && command -v curl >/dev/null 2>&1 && command -v sort >/dev/null 2>&1; then

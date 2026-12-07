@@ -2,7 +2,7 @@ name: Validate Termux native runtime
 on:
   push:
     branches:
-      - main
+      - master
     tags:
       - "v*"
   pull_request:
@@ -36,7 +36,7 @@ jobs:
       - name: Validate shell scripts and regression tests
         run: |
           set -euo pipefail
-          bash -n install.sh uninstall.sh manager.sh opencode-termux
+          bash -n install.sh uninstall.sh manager.sh opencode-termux bootstrap.sh update.sh patcher/patch.sh
           bash -n scripts/ci/build-opencode-bundle.sh scripts/ci/build-rust-pty-android.sh scripts/ci/build-parcel-watcher-android.sh scripts/test-termux-device.sh
           bash -n scripts/validate-runtime-archive.sh scripts/test-runtime-archive.sh
           bash -n scripts/smoke-test-runtime-archive.sh scripts/test-package-owner.sh
@@ -48,11 +48,11 @@ jobs:
           bash manager.sh version | grep -Fq 'opencode-termux manager'
           bash manager.sh status | grep -Fq 'Status: not installed'
           bash opencode-termux help >/dev/null
-          shellcheck -S error install.sh uninstall.sh manager.sh opencode-termux scripts/*.sh
+          shellcheck -S error install.sh uninstall.sh manager.sh opencode-termux bootstrap.sh update.sh patcher/patch.sh scripts/*.sh
       - name: Validate native runtime contract
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/analyze-runtime-size.py tools/test-runtime-size.py tools/ocver.py tools/upstream_tags.py tools/test_upstream_tags.py tools/patch-opencode-source.py tools/patch-opencode-bundle.py tools/patch-opentui-ffi.py tools/patch-opentui-loader.py tools/patch-fff-android.py tools/patch-opentui-android.py tools/remap-binary-prefix.py tools/transplant/swap_tui.py
+          python3 -m py_compile tools/analyze-runtime-size.py tools/test-runtime-size.py tools/ocver.py tools/upstream_tags.py tools/test_upstream_tags.py tools/patch-opencode-source.py tools/patch-opencode-bundle.py tools/patch-opentui-ffi.py tools/patch-opentui-loader.py tools/patch-fff-android.py tools/patch-opentui-android.py tools/remap-binary-prefix.py tools/transplant/swap_tui.py patcher/patch.py
           python3 -m json.tool tools/supply-chain-lock.json >/dev/null
           python3 tools/test_upstream_tags.py
           python3 tools/test-runtime-size.py
@@ -82,7 +82,7 @@ jobs:
           SOURCE="$(node -p 'JSON.parse(require("fs").readFileSync("release-checksums.json", "utf8")).sourceRepo')"
           SOURCE_TAG="$(node -p 'JSON.parse(require("fs").readFileSync("release-checksums.json", "utf8")).sourceTag')"
           RELEASE_TAG="$(node -p 'JSON.parse(require("fs").readFileSync("release-checksums.json", "utf8")).releaseTag')"
-          case "$SOURCE" in C04-wq/opencode-termux|Spectra010s/opencode-termux) ;; *) echo "Unapproved runtime source: $SOURCE" >&2; exit 1 ;; esac
+          case "$SOURCE" in RC805700/opencode-termux|C04-wq/opencode-termux|Spectra010s/opencode-termux) ;; *) echo "Unapproved runtime source: $SOURCE" >&2; exit 1 ;; esac
           test "$SOURCE_TAG" = "v$VERSION"
           if [[ "$RELEASE_TAG" != "v$VERSION" ]]; then
             RELEASE_REVISION="${RELEASE_TAG#v$VERSION-}"
@@ -245,7 +245,15 @@ jobs:
           ZIG_ROOT="$GITHUB_WORKSPACE/work/zig-x86_64-linux-$ZIG_VERSION"
           echo "$ZIG_ROOT" >> "$GITHUB_PATH"
           export PATH="$ZIG_ROOT:$PATH"
-          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          if [[ ! -d "$SDK_ROOT/ndk/$NDK_VERSION" ]]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            test -x "$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "ndk;$NDK_VERSION"
+          fi
+          NDK="$SDK_ROOT/ndk/$NDK_VERSION"
           test -d "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           ACTUAL_NDK_VERSION="$(sed -n 's/^Pkg.Revision = //p' "$NDK/source.properties" | tr -d '\r')"
           test "$ACTUAL_NDK_VERSION" = "$NDK_VERSION"
@@ -370,7 +378,7 @@ jobs:
           digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
           print(json.dumps({
               "version": version,
-              "sourceRepo": "C04-wq/opencode-termux",
+              "sourceRepo": "RC805700/opencode-termux",
               "sourceTag": "v" + version,
               "releaseTag": release_tag,
               "archiveSha256": digest,
@@ -382,7 +390,7 @@ jobs:
           cat dist/release-checksums.json
 
       - name: Upload x86_64 automated CI candidate
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: android-x86_64-candidate-${{ github.sha }}
@@ -490,7 +498,15 @@ jobs:
         run: |
           set -euo pipefail
           NDK_VERSION="$(python3 -c 'import json; print(json.load(open("tools/supply-chain-lock.json"))["android_ndk_version"])')"
-          NDK="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          if [[ ! -d "$SDK_ROOT/ndk/$NDK_VERSION" ]]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            test -x "$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "ndk;$NDK_VERSION"
+          fi
+          NDK="$SDK_ROOT/ndk/$NDK_VERSION"
           test -d "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           ACTUAL_NDK_VERSION="$(sed -n 's/^Pkg.Revision = //p' "$NDK/source.properties" | tr -d '\r')"
           test "$ACTUAL_NDK_VERSION" = "$NDK_VERSION"
@@ -608,7 +624,7 @@ jobs:
           digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
           print(json.dumps({
               "version": version,
-              "sourceRepo": "C04-wq/opencode-termux",
+              "sourceRepo": "RC805700/opencode-termux",
               "sourceTag": "v" + version,
               "releaseTag": release_tag,
               "archiveSha256": digest,
@@ -677,9 +693,9 @@ jobs:
             echo "Refusing to publish $RELEASE_TAG; source lock expects $EXPECTED" >&2
             exit 1
           }
-          git fetch --no-tags origin main
+          git fetch --no-tags origin master
           git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || {
-            echo "Refusing to publish a commit that is not contained in main." >&2
+            echo "Refusing to publish a commit that is not contained in master." >&2
             exit 1
           }
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -698,11 +714,11 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "OpenCode $OPENCODE_VERSION for Termux (Android/Bionic)" \
             --notes "Built from the pinned official OpenCode source commit recorded in supply-chain-lock.json. Android/Bionic native modules were compiled in this repository's GitHub Actions workflow and verified before publication. See report.json and SHA256SUMS for build provenance and integrity."
-          META_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/release-checksums.json?ref=main" --jq .sha)"
+          META_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/release-checksums.json?ref=master" --jq .sha)"
           CONTENT="$(base64 -w0 dist/release-checksums.json)"
           gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/release-checksums.json" \
             -f message="Switch installer to self-built Android runtime $OPENCODE_VERSION" \
             -f content="$CONTENT" \
             -f sha="$META_SHA" \
-            -f branch=main
+            -f branch=master
           gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=runtime-metadata-updated

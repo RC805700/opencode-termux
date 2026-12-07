@@ -20,9 +20,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/C04-wq/opencode-termux/releases/latest"><img src="https://img.shields.io/github/v/release/C04-wq/opencode-termux?label=Android%20runtime&style=for-the-badge" alt="Repository-built Android runtime"></a>
-  <a href="https://github.com/C04-wq/opencode-termux/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/C04-wq/opencode-termux/validate.yml?branch=main&label=CI&style=for-the-badge" alt="Flujo de validación"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/C04-wq/opencode-termux?style=for-the-badge" alt="Licencia MIT"></a>
+  <a href="https://github.com/RC805700/opencode-termux/releases/latest"><img src="https://img.shields.io/github/v/release/RC805700/opencode-termux?label=Android%20runtime&style=for-the-badge" alt="Repository-built Android runtime"></a>
+  <a href="https://github.com/RC805700/opencode-termux/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/RC805700/opencode-termux/validate.yml?branch=master&label=CI&style=for-the-badge" alt="Flujo de validación"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/RC805700/opencode-termux?style=for-the-badge" alt="Licencia MIT"></a>
 </p>
 
 <p align="center">
@@ -90,7 +90,7 @@ No es compatible con ARM de 32 bits, Android x86/x86_64, shells Android distinto
 3. Ejecuta:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/RC805700/opencode-termux/master/bootstrap.sh | bash
 ```
 
 4. Cuando termine el instalador, inicia OpenCode:
@@ -204,7 +204,7 @@ Confirma, guarda temporalmente o resuelve los cambios antes de volver a actualiz
 También puedes ejecutar de nuevo el instalador:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/RC805700/opencode-termux/master/bootstrap.sh | bash
 ```
 
 Detecta la copia gestionada y repite el procedimiento de instalación. Sirve para reparar lanzadores o permisos de ejecución ausentes, además de instalar la versión indicada por los metadatos de release de la copia local.
@@ -414,7 +414,7 @@ opencode-termux update
 opencode-termux doctor
 ```
 
-Si el problema continúa, abre un [issue](https://github.com/C04-wq/opencode-termux/issues) e incluye la versión de Android, `uname -m`, la versión de OpenCode, el comando afectado y el error completo. Elimina claves API, tokens y otros secretos de los registros antes de compartirlos.
+Si el problema continúa, abre un [issue](https://github.com/RC805700/opencode-termux/issues) e incluye la versión de Android, `uname -m`, la versión de OpenCode, el comando afectado y el error completo. Elimina claves API, tokens y otros secretos de los registros antes de compartirlos.
 
 ## 🗑️ Desinstalación
 

@@ -19,9 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/C04-wq/opencode-termux/releases/latest"><img src="https://img.shields.io/github/v/release/C04-wq/opencode-termux?label=Android%20runtime&style=for-the-badge" alt="Repository-built Android runtime"></a>
-  <a href="https://github.com/C04-wq/opencode-termux/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/C04-wq/opencode-termux/validate.yml?branch=main&label=CI&style=for-the-badge" alt="Validation workflow"></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/C04-wq/opencode-termux?style=for-the-badge" alt="MIT license"></a>
+  <a href="https://github.com/RC805700/opencode-termux/releases/latest"><img src="https://img.shields.io/github/v/release/RC805700/opencode-termux?label=Android%20runtime&style=for-the-badge" alt="Repository-built Android runtime"></a>
+  <a href="https://github.com/RC805700/opencode-termux/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/RC805700/opencode-termux/validate.yml?branch=master&label=CI&style=for-the-badge" alt="Validation workflow"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/RC805700/opencode-termux?style=for-the-badge" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -89,7 +89,7 @@ The one-line installer requires curl to be installed already. It uses Termux pkg
 3. Run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/RC805700/opencode-termux/master/bootstrap.sh | bash
 ```
 
 4. When the installer finishes, launch OpenCode:
@@ -207,7 +207,7 @@ Commit, stash or otherwise resolve your local changes before updating.
 You can also rerun the one-line installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/RC805700/opencode-termux/master/bootstrap.sh | bash
 ```
 
 It detects the managed checkout and uses the installation procedure again. This is useful for repairing missing launchers or executable permissions as well as installing the version pinned by the checkout's release metadata.
@@ -419,7 +419,7 @@ opencode-termux update
 opencode-termux doctor
 ```
 
-If the issue persists, open an [issue](https://github.com/C04-wq/opencode-termux/issues) with your Android version, `uname -m`, OpenCode version, relevant command and complete error output. Remove API keys, tokens and other secrets from logs before sharing them.
+If the issue persists, open an [issue](https://github.com/RC805700/opencode-termux/issues) with your Android version, `uname -m`, OpenCode version, relevant command and complete error output. Remove API keys, tokens and other secrets from logs before sharing them.
 
 ## 🗑️ Uninstallation
 

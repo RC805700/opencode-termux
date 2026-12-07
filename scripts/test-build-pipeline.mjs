@@ -74,8 +74,12 @@ for (const token of [
 
 
 const sourcePatch = fs.readFileSync("tools/patch-opencode-source.py", "utf8");
-assert.ok(sourcePatch.includes("C04-wq/opencode-termux"), "native updater must target this repository");
-assert.ok(sourcePatch.includes("raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh"), "native updater must use the current installer");
+assert.ok(sourcePatch.includes("RC805700/opencode-termux"), "native updater must target this repository");
+assert.ok(sourcePatch.includes("raw.githubusercontent.com/RC805700/opencode-termux/master/update.sh"), "native updater must use the Termux update entry point");
+assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must execute the downloaded update entry point");
+const updateEntry = fs.readFileSync("update.sh", "utf8");
+assert.ok(updateEntry.includes("install.sh"), "update entry point must fall back to the verified installer");
+assert.ok(updateEntry.includes('"$MANAGER" patch'), "update entry point must prefer the on-device patcher");
 assert.ok(sourcePatch.includes("release-checksums.json"), "native updater must use the installer's pinned metadata");
 assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must invoke the Bash installer with Bash");
 assert.ok(sourcePatch.includes("actualVersion !== version"), "native and APT update paths must verify the installed version");
@@ -123,7 +127,7 @@ for (const token of [
   "contents: read",
   "contents: write",
   "git merge-base --is-ancestor",
-  "release-checksums.json?ref=main",
+  "release-checksums.json?ref=master",
   "releaseTag",
   "SOURCE_TAG",
   "RELEASE_TAG",
@@ -132,7 +136,7 @@ for (const token of [
   "CI-verified x86_64 archive to the dual-architecture release", "android-x86_64-candidate-$GITHUB_SHA", "sha256sum -c SHA256SUMS", "archiveSha256X86_64", "RELEASE_ASSETS", "report-x86_64.json",
   "Invalid package release tag",
   "ocver.py tag",
-  "C04-wq/opencode-termux"
+  "RC805700/opencode-termux"
 ]) assert.ok(workflow.includes(token), "Android build workflow missing " + token);
 
 const watcher = fs.readFileSync(".github/workflows/check-upstream.yml", "utf8");
@@ -195,5 +199,35 @@ const deviceTest = fs.readFileSync("scripts/test-termux-device.sh", "utf8");
 for (const token of ["uname -m", "librust_pty_arm64.so", "librust_pty_x86_64.so", "x86_64", "watcher.node", "--version", "--help", "sha256sum", "SHA256SUMS", "candidate archive SHA-256 mismatch", "existing OpenCode installation was not modified"]) {
   assert.ok(deviceTest.includes(token), "physical Termux smoke test missing " + token);
 }
+
+const patcher = fs.readFileSync("patcher/patch.py", "utf8");
+for (const token of [
+  "--allow-native-reuse",
+  "--dry-run",
+  "android-bionic-bun-v1",
+  "librust_pty_arm64.so",
+  "librust_pty_x86_64.so",
+  "core-linux-arm64-musl",
+  "core-linux-x64-musl",
+  "watcher.node",
+  "script/build.ts",
+  "--skip-install",
+  "rewrite_install_path",
+  "suppress_update_prompt",
+  "opencode-termux-patch-",
+]) assert.ok(patcher.includes(token), "on-device patcher missing " + token);
+const patcherEntry = fs.readFileSync("patcher/patch.sh", "utf8");
+assert.ok(patcherEntry.includes("--install-deps"), "patcher entry point must offer dependency installation");
+assert.ok(patcherEntry.includes("python3"), "patcher entry point must require python3 explicitly");
+assert.ok(installer.includes('PATCHER_SRC="$REPO_DIR/patcher"'), "installer must embed the on-device patcher");
+assert.ok(installer.includes("supply-chain-lock.json"), "installer must embed the patcher's native pin metadata");
+const managerEntry = fs.readFileSync("manager.sh", "utf8");
+assert.ok(managerEntry.includes("patch|--patch"), "manager must expose the on-device patcher");
+const bootstrap = fs.readFileSync("bootstrap.sh", "utf8");
+for (const token of ["pkg", "install.sh", "aarch64|x86_64", "coreutils"]) {
+  const present = token.includes("|") ? token.split("|").every((part) => bootstrap.includes(part)) : bootstrap.includes(token);
+  assert.ok(present, "fresh-Termux bootstrap missing " + token);
+}
+assert.ok(installer.includes("RC805700/opencode-termux"), "installer must recognize the maintained fork checkout");
 
 console.log("Independent Android/Bionic source-build pipeline contract passed.");

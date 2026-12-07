@@ -191,7 +191,7 @@ jobs:
           gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --head "$BRANCH" \
-            --base main \
+            --base master \
             --draft \
             --title "Prepare OpenCode $VERSION Android/Termux update" \
             --body-file candidate/upstream-update-pr-body.md

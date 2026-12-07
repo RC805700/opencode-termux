@@ -127,7 +127,7 @@ def main() -> None:
         '  const latest = (selected?: Method) =>\n',
         '  const termuxLatest = Effect.tryPromise({\n'
         '    try: async (signal) => {\n'
-        '      const response = await fetch("https://raw.githubusercontent.com/C04-wq/opencode-termux/main/release-checksums.json", {\n'
+        '      const response = await fetch("https://raw.githubusercontent.com/RC805700/opencode-termux/master/release-checksums.json", {\n'
         '        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),\n'
         '        headers: { Accept: "application/json", "Cache-Control": "no-cache" },\n'
         '      })\n'
@@ -191,7 +191,7 @@ def main() -> None:
         '        const installer = path.join(directory, "install.sh")\n'
         '        yield* runUpgrade({\n'
         '          method: "curl",\n'
-        '          command: ["curl", "-fsSL", "--retry", "3", "-o", installer, `https://raw.githubusercontent.com/C04-wq/opencode-termux/main/install.sh`],\n'
+        '          command: ["curl", "-fsSL", "--retry", "3", "-o", installer, `https://raw.githubusercontent.com/RC805700/opencode-termux/master/update.sh`],\n'
         '          title: "Could not download the native Termux installer",\n'
         '        })\n'
         '        const result = yield* exec(["bash", installer], "4 hours")\n'

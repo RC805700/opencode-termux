@@ -16,12 +16,13 @@ Usage: opencode-termux <command>
 Commands:
   install       Install or repair the managed runtime
   update        Update the checkout and verified runtime
+  patch         Rebuild the runtime from pinned upstream source on device
   uninstall     Remove this project's runtime and launchers
   version       Show manager and OpenCode versions
   status        Show installation state and paths
   doctor        Check architecture and installation integrity
   help          Show this help
-Options: --install --update --uninstall --version --status --doctor --help
+Options: --install --update --patch --uninstall --version --status --doctor --help
 HELP
 }
 require_repo() {
@@ -35,6 +36,17 @@ case "${1:---help}" in
   update|--update)
     [[ -x "$PREFIX/bin/opencode-termux-update" ]] || { echo "Error: updater is not installed." >&2; exit 1; }
     exec "$PREFIX/bin/opencode-termux-update" ;;
+  patch|--patch)
+    if [[ -f "$RUNTIME/patcher/patch.sh" ]]; then
+      shift
+      exec bash "$RUNTIME/patcher/patch.sh" "$@"
+    elif [[ -n "$REPO_DIR" && -f "$REPO_DIR/patcher/patch.sh" ]]; then
+      shift
+      exec bash "$REPO_DIR/patcher/patch.sh" "$@"
+    else
+      echo "Error: the on-device patcher is not installed. Run opencode-termux update first." >&2
+      exit 1
+    fi ;;
   uninstall|--uninstall) require_repo; exec bash "$REPO_DIR/uninstall.sh" ;;
   version|--version|-V)
     echo "opencode-termux manager $MANAGER_VERSION"
