@@ -58,8 +58,10 @@ def main() -> int:
     root = args.tree
     opencode_arch = "arm64" if args.target_arch == "aarch64" else "x64"
     build = root / "packages/cli/script/build.ts"
-    if not build.is_file():
-        raise SystemExit(f"patch-opencode-bundle: missing {build}")
+    ripgrep = root / "packages/cli/script/ripgrep.ts"
+    for path in (build, ripgrep):
+        if not path.is_file():
+            raise SystemExit(f"patch-opencode-bundle: missing {path}")
 
     # copyFile is only needed once the android target copies nothing; keep the
     # import list untouched and place the bundle path purely in JS. The current
@@ -168,6 +170,32 @@ def main() -> int:
         '        ? { "process.env.OPENTUI_LIBC": JSON.stringify(android ? "musl" : (item.abi ?? "glibc")) }\n'
         "        : {}),\n",
     )
+    # iroh publishes glibc/musl native bindings, neither of which loads on
+    # Bionic. A missing binding is already a supported state (Intel Macs get
+    # undefined too), so the server treats Iroh as unavailable on Android.
+    replace_once(
+        build,
+        "  const irohPackage =\n"
+        '    item.os === "darwin" && item.arch === "x64"\n'
+        "      ? undefined\n",
+        "  const irohPackage =\n"
+        '    android || (item.os === "darwin" && item.arch === "x64")\n'
+        "      ? undefined\n",
+    )
+
+    # Android has no glibc: select the statically linked musl arm64 ripgrep,
+    # and accept the new abi in the target type.
+    replace_once(
+        ripgrep,
+        'export async function resolveRipgrep(target: { readonly os: string; readonly arch: string; readonly abi?: "musl" }) {\n'
+        "  // x64 Linux has only a musl build, which also runs on glibc; arm64 has one of each.\n"
+        '  const musl = target.os === "linux" && target.arch === "arm64" && target.abi === "musl"\n',
+        'export async function resolveRipgrep(target: { readonly os: string; readonly arch: string; readonly abi?: "musl" | "android" }) {\n'
+        "  // x64 Linux has only a musl build, which also runs on glibc; arm64 has one of each.\n"
+        "  // Android has no glibc, so use the static musl arm64 build there too.\n"
+        '  const musl = target.os === "linux" && target.arch === "arm64" && (target.abi === "musl" || target.abi === "android")\n',
+    )
+
     replace_once(
         build,
         "  verifySimulationGraph(simulationInputs)\n"

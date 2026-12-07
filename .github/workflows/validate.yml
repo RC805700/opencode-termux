@@ -302,6 +302,7 @@ jobs:
             BIONIC_ARCH_INCLUDE="$SYSROOT/usr/include/x86_64-linux-android" \
             BIONIC_SYS_INCLUDE="$SYSROOT/usr/include" \
             BIONIC_LIB_DIR="$LIBDIR" \
+            OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-x86_64-libc.txt" \
               zig build -Dlibrary-target=x86_64-linux-android.28 \
                 -Doptimize=ReleaseSafe --libc "$GITHUB_WORKSPACE/work/android-x86_64-libc.txt"
           )
@@ -534,6 +535,7 @@ jobs:
             BIONIC_ARCH_INCLUDE="$SYSROOT/usr/include/aarch64-linux-android" \
             BIONIC_SYS_INCLUDE="$SYSROOT/usr/include" \
             BIONIC_LIB_DIR="$LIBDIR" \
+            OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-libc.txt" \
               zig build -Dlibrary-target=aarch64-linux-android.28 \
                 -Doptimize=ReleaseSafe --libc "$GITHUB_WORKSPACE/work/android-libc.txt"
           )
