@@ -98,8 +98,8 @@
     },
     "0.9.13": {
       "commit": "81983f305f5300dbd906ccdb05cd4161128acfbe",
-      "zig_version": "0.17.0",
-      "zig_x86_64_linux_sha256": "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026"
+      "zig_version": "0.17.1",
+      "zig_x86_64_linux_sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
     }
   },
   "source_build_bun_1_4_4": {
