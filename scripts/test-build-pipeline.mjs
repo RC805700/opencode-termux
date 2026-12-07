@@ -94,11 +94,14 @@ assert.ok(opentuiPatch.includes("thread.join();"), "Android clipboard worker mus
 assert.ok(opentuiPatch.includes("wayland_conversion_started"), "Android blocking join safety must remain tied to the worker completion flag");
 assert.ok(opentuiPatch.includes('choices=("aarch64", "x86_64")'), "OpenTUI patcher must explicitly support the two official 64-bit targets");
 assert.ok(opentuiPatch.includes('if args.target_arch == "aarch64"'), "AArch64-only TLSDESC fallback must be conditional");
+assert.ok(opentuiPatch.includes("OPENCODE_BUNDLE_LIBC"), "bundle-libcxx probe must receive the Bionic sysroot");
 assert.ok(opentuiPatch.includes("x86_64 build still references the AArch64 TLSDESC shim"), "x86_64 patch path must fail if the AArch64 shim remains");
 const tlsShim = fs.readFileSync("patches/opentui/tlsdesc-shim.c", "utf8");
 assert.ok(!tlsShim.includes("int pthread_tryjoin_np("), "unsafe pthread_tryjoin_np emulation must not be shipped");
 
 const workflow = fs.readFileSync(".github/workflows/validate.yml", "utf8");
+assert.ok(workflow.includes('OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-libc.txt"'), "ARM64 OpenTUI build must export the Bionic sysroot to bundle-libcxx");
+assert.ok(workflow.includes('OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-x86_64-libc.txt"'), "x86_64 OpenTUI build must export the Bionic sysroot to bundle-libcxx");
 assert.ok(workflow.includes("group: validate-native-${{ github.event.pull_request.number || github.ref }}"), "validation runs for the same PR must share one concurrency group");
 assert.ok(workflow.includes("cancel-in-progress: true"), "new PR validation must cancel superseded runs");
 assert.ok(workflow.includes("build-x86_64-native:"), "CI must build the complete x86_64 runtime independently");

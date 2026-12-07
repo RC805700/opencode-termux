@@ -36,10 +36,11 @@ def main() -> int:
     native = args.tree / "packages" / "native"
     src = native / "src"
     build = native / "build.zig"
+    bundle_libcxx = native / "scripts" / "bundle-libcxx.zig"
     buffer = src / "buffer.zig"
     renderer = src / "renderer.zig"
     clipboard_host = src / "clipboard" / "host.zig"
-    for path in (build, buffer, renderer, clipboard_host):
+    for path in (build, bundle_libcxx, buffer, renderer, clipboard_host):
         if not path.is_file():
             raise SystemExit(f"patch-opentui: missing {path}")
 
@@ -125,6 +126,28 @@ fn addTranslatedCImports(
         "    });\n"
         "    addBionicTranslateIncludes(b, header);\n"
         '    module.addImport("context_abi_c", header.createModule());',
+    )
+
+    # bundle-libcxx links a C++ probe to find Zig's libc++ archives. That
+    # probe is a separate `zig build-lib` invocation without the --libc file
+    # used for the main build, and Zig 0.17.1 cannot provide libc for an
+    # Android target by itself. Forward the Bionic sysroot through the env.
+    replace(
+        bundle_libcxx,
+        '    const link = try run(arena, io, &.{\n'
+        '        zig, "build-lib", "-dynamic", "-lc++", "-fstrip", "-fPIC", "--verbose-link", "-target", target, "-O", optimize, probe, emit,\n'
+        "    });\n",
+        '    var link_args: std.ArrayList([]const u8) = .empty;\n'
+        '    try link_args.appendSlice(arena, &.{\n'
+        '        zig, "build-lib", "-dynamic", "-lc++", "-fstrip", "-fPIC", "--verbose-link", "-target", target, "-O", optimize,\n'
+        "    });\n"
+        "    // Termux/Android: Zig cannot provide libc for the Android target by itself.\n"
+        "    // The caller passes the Bionic sysroot description used for the main build.\n"
+        '    if (init.environ_map.get("OPENCODE_BUNDLE_LIBC")) |libc| {\n'
+        '        try link_args.appendSlice(arena, &.{ "--libc", libc });\n'
+        "    }\n"
+        '    try link_args.appendSlice(arena, &.{ probe, emit });\n'
+        "    const link = try run(arena, io, link_args.items);\n",
     )
 
     # Bionic has no libpthread stub: pthread lives in libc.
@@ -296,6 +319,8 @@ fn addTranslatedCImports(
     ):
         if marker not in build_text:
             raise SystemExit(f"patch-opentui: missing postcondition in build.zig: {marker}")
+    if "OPENCODE_BUNDLE_LIBC" not in bundle_libcxx.read_text(encoding="utf-8"):
+        raise SystemExit("patch-opentui: bundle-libcxx does not forward the Bionic sysroot")
 
     print(f"patch-opentui: bionic build hooks applied for {args.target_arch}")
     if skipped:
