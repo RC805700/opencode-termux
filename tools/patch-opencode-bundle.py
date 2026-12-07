@@ -170,6 +170,19 @@ def main() -> int:
         '        ? { "process.env.OPENTUI_LIBC": JSON.stringify(android ? "musl" : (item.abi ?? "glibc")) }\n'
         "        : {}),\n",
     )
+    # iroh publishes glibc/musl native bindings, neither of which loads on
+    # Bionic. A missing binding is already a supported state (Intel Macs get
+    # undefined too), so the server treats Iroh as unavailable on Android.
+    replace_once(
+        build,
+        "  const irohPackage =\n"
+        '    item.os === "darwin" && item.arch === "x64"\n'
+        "      ? undefined\n",
+        "  const irohPackage =\n"
+        '    android || (item.os === "darwin" && item.arch === "x64")\n'
+        "      ? undefined\n",
+    )
+
     # Android has no glibc: select the statically linked musl arm64 ripgrep,
     # and accept the new abi in the target type.
     replace_once(
