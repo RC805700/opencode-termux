@@ -27,7 +27,7 @@ from pathlib import Path
 UPSTREAM_REPO = "anomalyco/opencode"
 UPSTREAM_GIT = f"https://github.com/{UPSTREAM_REPO}.git"
 # Same metadata endpoint the installed launcher checks for updates.
-RELEASE_METADATA_URL = "https://raw.githubusercontent.com/C04-wq/opencode-termux/main/release-checksums.json"
+RELEASE_METADATA_URL = "https://raw.githubusercontent.com/RC805700/opencode-termux/master/release-checksums.json"
 RUNTIME_ID = "android-bionic-bun-v1"
 SEMVER = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 TAG_REF = re.compile(r"refs/tags/(v2[.][0-9]+[.][0-9]+)")
