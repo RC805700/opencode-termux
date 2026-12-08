@@ -105,7 +105,7 @@ assert.ok(!tlsShim.includes("int pthread_tryjoin_np("), "unsafe pthread_tryjoin_
 const workflow = fs.readFileSync(".github/workflows/validate.yml", "utf8");
 assert.ok(workflow.includes('OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-libc.txt"'), "ARM64 OpenTUI build must export the Bionic sysroot to bundle-libcxx");
 assert.ok(workflow.includes('OPENCODE_BUNDLE_LIBC="$GITHUB_WORKSPACE/work/android-x86_64-libc.txt"'), "x86_64 OpenTUI build must export the Bionic sysroot to bundle-libcxx");
-assert.ok(workflow.includes("group: validate-native-${{ github.event.pull_request.number || github.ref }}"), "validation runs for the same PR must share one concurrency group");
+assert.ok(workflow.includes("group: validate-native-${{ github.event.pull_request.number || github.sha }}"), "validation runs for the same PR or commit must share one concurrency group");
 assert.ok(workflow.includes("cancel-in-progress: true"), "new PR validation must cancel superseded runs");
 assert.ok(workflow.includes("build-x86_64-native:"), "CI must build the complete x86_64 runtime independently");
 assert.ok(workflow.includes("libnode-dev"), "CI must install Node-API headers for the x86_64 Parcel watcher build");
