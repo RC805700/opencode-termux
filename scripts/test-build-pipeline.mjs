@@ -76,6 +76,8 @@ for (const token of [
 
 const sourcePatch = fs.readFileSync("tools/patch-opencode-source.py", "utf8");
 assert.ok(sourcePatch.includes("RC805700/opencode-termux"), "native updater must target this repository");
+assert.ok(sourcePatch.includes('data.sourceRepo !== "RC805700/opencode-termux"'), "native updater must accept metadata published by this repository");
+assert.ok(!sourcePatch.includes("C04-wq/opencode-termux"), "native updater must not validate against the retired repository name");
 assert.ok(sourcePatch.includes("raw.githubusercontent.com/RC805700/opencode-termux/master/update.sh"), "native updater must use the Termux update entry point");
 assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must execute the downloaded update entry point");
 const updateEntry = fs.readFileSync("update.sh", "utf8");
@@ -144,11 +146,12 @@ for (const token of [
 ]) assert.ok(workflow.includes(token), "Android build workflow missing " + token);
 
 const watcher = fs.readFileSync(".github/workflows/check-upstream.yml", "utf8");
-assert.ok(watcher.includes("anomalyco/opencode/git/matching-refs/tags/v2."));
-assert.ok(watcher.includes("python3 tools/upstream_tags.py"));
+assert.ok(watcher.includes("git ls-remote --tags https://github.com/anomalyco/opencode.git"));
+assert.ok(watcher.includes("python3 tools/upstream_tags.py --ls-remote"));
 assert.ok(watcher.includes("refs/tags/v2."));
 assert.ok(watcher.includes("tools/ocver.py current"));
 assert.ok(watcher.includes("gh issue create"));
+assert.ok(!watcher.includes("api.github.com"), "upstream detection must not depend on the anonymous GitHub API rate limit");
 assert.ok(watcher.includes("No physical Termux device testing is required"), "upstream detection must not require physical Termux devices");
 assert.ok(!watcher.includes("device smoke tests"), "upstream detection must not request physical device testing");
 
@@ -163,8 +166,9 @@ assert.ok(watcher.includes('cron: "17 */6 * * *"'), "official upstream release d
 assert.ok(!watcher.includes("contents/package.json"), "upstream version discovery must not rely on the dev branch manifest");
 
 const candidateWorkflow = fs.readFileSync(".github/workflows/prepare-upstream-update.yml", "utf8");
-assert.ok(candidateWorkflow.includes("anomalyco/opencode/git/matching-refs/tags/v2."));
-assert.ok(candidateWorkflow.includes("python3 tools/upstream_tags.py"));
+assert.ok(candidateWorkflow.includes("git ls-remote --tags https://github.com/anomalyco/opencode.git"));
+assert.ok(candidateWorkflow.includes("python3 tools/upstream_tags.py --ls-remote"));
+assert.ok(!candidateWorkflow.includes("api.github.com"), "upstream candidate preparation must not depend on the anonymous GitHub API rate limit");
 assert.ok(candidateWorkflow.includes("source_sha256"));
 assert.ok(candidateWorkflow.includes("candidate_only_not_approved_for_release"));
 assert.ok(candidateWorkflow.includes('update_available=false'), "an already-current upstream tag must be a successful no-op");

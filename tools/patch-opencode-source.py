@@ -134,7 +134,7 @@ def main() -> None:
         '      if (!response.ok) throw new Error(`Runtime metadata returned HTTP ${response.status}`)\n'
         '      const data: { version?: string; sourceRepo?: string; sourceTag?: string; runtimeId?: string } = await response.json()\n'
         '      const version = data.version\n'
-        '      if (!version || !/^\\d+\\.\\d+\\.\\d+$/.test(version) || data.sourceRepo !== "C04-wq/opencode-termux" || data.sourceTag !== `v${version}` || data.runtimeId !== "android-bionic-bun-v1") throw new Error("Runtime metadata does not identify a verified native Termux release")\n'
+        '      if (!version || !/^\\d+\\.\\d+\\.\\d+$/.test(version) || data.sourceRepo !== "RC805700/opencode-termux" || data.sourceTag !== `v${version}` || data.runtimeId !== "android-bionic-bun-v1") throw new Error("Runtime metadata does not identify a verified native Termux release")\n'
         '      return version\n'
         '    },\n'
         '    catch: (cause) => new Error(`Could not check native Termux releases: ${errorDetail(cause)}`),\n'
@@ -217,21 +217,21 @@ def main() -> None:
         '          : "Could not detect the installation method. Update with your package manager or download the latest release.",\n',
         '        error\n'
         '          ? managedMessage(error)\n'
-        '          : "Could not detect the installation method. See https://github.com/C04-wq/opencode-termux#install for manual installation.",\n',
+        '          : "Could not detect the installation method. See https://github.com/RC805700/opencode-termux#install for manual installation.",\n',
     )
     replace_once(
         updater,
         '        message:\n'
         '          "Could not detect the installation method. Update with your package manager or download the latest release.",\n',
         '        message:\n'
-        '          "Could not detect the installation method. See https://github.com/C04-wq/opencode-termux#install for manual installation.",\n',
+        '          "Could not detect the installation method. See https://github.com/RC805700/opencode-termux#install for manual installation.",\n',
     )
 
     upgrade = root / "packages/cli/src/commands/handlers/upgrade.ts"
     replace_once(
         upgrade,
         '          new Error("Could not detect the installation method. Pass --method to choose how to upgrade OpenCode."),\n',
-        '          new Error("Could not detect the installation method. See https://github.com/C04-wq/opencode-termux#install for manual installation."),\n',
+        '          new Error("Could not detect the installation method. See https://github.com/RC805700/opencode-termux#install for manual installation."),\n',
     )
 
     # The released 2.2.7 bundle runs under `bun`, so process.execPath is the
