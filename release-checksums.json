@@ -2,7 +2,7 @@
   "version": "2.4.6",
   "sourceRepo": "RC805700/opencode-termux",
   "sourceTag": "v2.4.6",
-  "releaseTag": "master",
+  "releaseTag": "v2.4.6",
   "archiveSha256": "061929705d73ed75f896bcd89bd3112ced970eda1ae15ee6acfe27a0e367f09c",
   "runtimeId": "android-bionic-bun-v1",
   "archiveSha256X86_64": "aa1500fac6117108cf1347f373ee4cc432f5899fb4acc313665b7cfd93075fe3",

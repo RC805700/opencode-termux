@@ -177,6 +177,7 @@ for (const token of [
   "git merge-base --is-ancestor",
   "archiveSha256X86_64",
   "report-x86_64.json",
+  '"$TAG" "$GITHUB_REPOSITORY"',
   "sha256sum -c SHA256SUMS"
 ]) assert.ok(releaseWorkflow.includes(token), "release workflow missing " + token);
 

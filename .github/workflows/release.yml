@@ -118,6 +118,7 @@ jobs:
       - name: Assemble release assets
         env:
           VERSION: ${{ steps.candidate.outputs.version }}
+          TAG: ${{ steps.candidate.outputs.tag }}
         run: |
           set -euo pipefail
           ARM_NAME="opencode-$VERSION-android-aarch64-bundle.tar.gz"
@@ -126,7 +127,7 @@ jobs:
           mv "dist/x86_64/$X86_NAME" dist/
           ARM_SHA="$(sha256sum "dist/$ARM_NAME" | cut -d ' ' -f1)"
           X86_SHA="$(sha256sum "dist/$X86_NAME" | cut -d ' ' -f1)"
-          python3 - "$VERSION" "$ARM_SHA" "$X86_SHA" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > dist/release-checksums.json <<'PY'
+          python3 - "$VERSION" "$ARM_SHA" "$X86_SHA" "$TAG" "$GITHUB_REPOSITORY" > dist/release-checksums.json <<'PY'
           import json, sys
           version, arm, x86, release_tag, repository = sys.argv[1:]
           print(json.dumps({
