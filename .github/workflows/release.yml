@@ -1,0 +1,150 @@
+name: Publish Termux native runtime
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Resolve a validated candidate for this source tree
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 tools/ocver.py current)"
+          EXPECTED="$(python3 tools/ocver.py tag)"
+          if [[ "$GITHUB_REF_NAME" != "$EXPECTED" ]]; then
+            echo "Refusing to publish $GITHUB_REF_NAME; source lock expects $EXPECTED" >&2
+            exit 1
+          fi
+          TREE="$(git rev-parse 'HEAD^{tree}')"
+          FOUND=""
+          while read -r RUN_ID; do
+            ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[].name' 2>/dev/null || true)"
+            ARM_NAME="$(grep -E '^android-arm64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
+            X86_NAME="$(grep -E '^android-x86_64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
+            [[ -n "$ARM_NAME" && -n "$X86_NAME" ]] || continue
+            CANDIDATE_SHA="${ARM_NAME#android-arm64-candidate-}"
+            [[ "$X86_NAME" == "android-x86_64-candidate-$CANDIDATE_SHA" ]] || continue
+            CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE_SHA" --jq '.commit.tree.sha' 2>/dev/null || true)"
+            if [[ "$CANDIDATE_TREE" == "$TREE" ]]; then
+              FOUND="$RUN_ID $CANDIDATE_SHA"
+              break
+            fi
+          done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow validate.yml --status success --limit 50 --json databaseId --jq '.[].databaseId')
+          if [[ -z "$FOUND" ]]; then
+            echo "No successful validation run with ARM64 and x86_64 archives exists for source tree $TREE." >&2
+            echo "Build and validate this commit before tagging it." >&2
+            exit 1
+          fi
+          read -r RUN_ID CANDIDATE_SHA <<<"$FOUND"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "candidate_sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Reusing validated artifacts from run $RUN_ID ($CANDIDATE_SHA) for source tree $TREE."
+
+      - name: Download and verify the validated archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          CANDIDATE_SHA: ${{ steps.candidate.outputs.candidate_sha }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/aarch64 dist/x86_64
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "android-arm64-candidate-$CANDIDATE_SHA" --dir dist/aarch64
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "android-x86_64-candidate-$CANDIDATE_SHA" --dir dist/x86_64
+          (cd dist/aarch64 && sha256sum -c SHA256SUMS)
+          (cd dist/x86_64 && sha256sum -c SHA256SUMS)
+          ARM="dist/aarch64/opencode-$VERSION-android-aarch64-bundle.tar.gz"
+          X86="dist/x86_64/opencode-$VERSION-android-x86_64-bundle.tar.gz"
+          test -s "$ARM"
+          test -s "$X86"
+          bash scripts/validate-runtime-archive.sh "$ARM" "$RUNNER_TEMP/arm64-validation"
+          TARGET_ARCH=x86_64 bash scripts/validate-runtime-archive.sh "$X86" "$RUNNER_TEMP/x86_64-validation"
+          bash scripts/smoke-test-runtime-archive.sh "$ARM" "$VERSION" "$RUNNER_TEMP/arm64-smoke"
+          TARGET_ARCH=x86_64 bash scripts/smoke-test-runtime-archive.sh "$X86" "$VERSION" "$RUNNER_TEMP/x86_64-smoke"
+
+      - name: Assemble release assets
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+          ARM_NAME="opencode-$VERSION-android-aarch64-bundle.tar.gz"
+          X86_NAME="opencode-$VERSION-android-x86_64-bundle.tar.gz"
+          mv "dist/aarch64/$ARM_NAME" dist/
+          mv "dist/x86_64/$X86_NAME" dist/
+          ARM_SHA="$(sha256sum "dist/$ARM_NAME" | cut -d ' ' -f1)"
+          X86_SHA="$(sha256sum "dist/$X86_NAME" | cut -d ' ' -f1)"
+          python3 - "$VERSION" "$ARM_SHA" "$X86_SHA" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > dist/release-checksums.json <<'PY'
+          import json, sys
+          version, arm, x86, release_tag, repository = sys.argv[1:]
+          print(json.dumps({
+              "version": version,
+              "sourceRepo": repository,
+              "sourceTag": "v" + version,
+              "releaseTag": release_tag,
+              "archiveSha256": arm,
+              "runtimeId": "android-bionic-bun-v1",
+              "archiveSha256X86_64": x86,
+              "archiveNameX86_64": f"opencode-{version}-android-x86_64-bundle.tar.gz",
+          }, indent=2))
+          PY
+          cp dist/aarch64/report.json dist/report.json
+          cp dist/x86_64/report.json dist/report-x86_64.json
+          cp tools/supply-chain-lock.json dist/supply-chain-lock.json
+          (cd dist && sha256sum "$ARM_NAME" "$X86_NAME" > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cat dist/release-checksums.json
+
+      - name: Publish the immutable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || {
+            echo "Refusing to publish a commit that is not contained in master." >&2
+            exit 1
+          }
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/opencode-$VERSION-android-aarch64-bundle.tar.gz" \
+            "dist/opencode-$VERSION-android-x86_64-bundle.tar.gz" \
+            dist/SHA256SUMS dist/report.json dist/report-x86_64.json \
+            dist/supply-chain-lock.json dist/release-checksums.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "OpenCode $VERSION for Termux (Android/Bionic)" \
+            --notes "Built from the pinned official OpenCode source commit recorded in supply-chain-lock.json. The ARM64 and x86_64 archives were built and verified by CI for this exact source tree before publication. See report.json, report-x86_64.json and SHA256SUMS for build provenance and integrity."
+          META_SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/release-checksums.json?ref=master" --jq .sha)"
+          CONTENT="$(base64 -w0 dist/release-checksums.json)"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/release-checksums.json" \
+            -f message="Switch installer to self-built Android runtime $VERSION" \
+            -f content="$CONTENT" \
+            -f sha="$META_SHA" \
+            -f branch=master
+          gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=runtime-metadata-updated

@@ -123,27 +123,21 @@ for (const token of [
   "OpenTUI PT_TLS has initialized data",
   "no PT_TLS segment or TLSDESC relocations",
   "TLSDESC relocations but no PT_TLS segment",
-  "gh release create",
   "actions/upload-artifact",
   "gzip -n",
-  '"v*"',
-  "runtime-metadata-updated",
-  "gh api --method POST",
   "needs: [static-checks, native-runtime, build-x86_64-native]",
   "contents: read",
-  "contents: write",
-  "git merge-base --is-ancestor",
-  "release-checksums.json?ref=master",
   "releaseTag",
   "SOURCE_TAG",
   "RELEASE_TAG",
   "releases/download/$RELEASE_TAG/opencode-$VERSION-android-aarch64-bundle.tar.gz",
-  "archiveSha256X86_64", "android-x86_64-candidate-$GITHUB_SHA", "android-x86_64-bundle.tar.gz",
-  "CI-verified x86_64 archive to the dual-architecture release", "android-x86_64-candidate-$GITHUB_SHA", "sha256sum -c SHA256SUMS", "archiveSha256X86_64", "RELEASE_ASSETS", "report-x86_64.json",
+  "android-x86_64-bundle.tar.gz",
+  "sha256sum -c SHA256SUMS",
   "Invalid package release tag",
   "ocver.py tag",
   "RC805700/opencode-termux"
 ]) assert.ok(workflow.includes(token), "Android build workflow missing " + token);
+assert.ok(!workflow.includes('- "v*"'), "tag releases must not rebuild in validate.yml");
 
 const watcher = fs.readFileSync(".github/workflows/check-upstream.yml", "utf8");
 assert.ok(watcher.includes("git ls-remote --tags https://github.com/anomalyco/opencode.git"));
@@ -164,6 +158,27 @@ assert.ok(validationWorkflow.includes("Package and smoke-test x86_64 candidate")
 assert.ok(validationWorkflow.includes("Package and verify the Termux runtime archive"), "ARM64 candidate archive must be validated and smoke-tested");
 assert.ok(watcher.includes('cron: "17 */6 * * *"'), "official upstream release detection must run every six hours");
 assert.ok(!watcher.includes("contents/package.json"), "upstream version discovery must not rely on the dev branch manifest");
+
+const releaseWorkflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
+for (const token of [
+  "tags:",
+  '- "v*"',
+  "gh run download",
+  "--status success",
+  "HEAD^{tree}",
+  "android-arm64-candidate-$CANDIDATE_SHA",
+  "android-x86_64-candidate-$CANDIDATE_SHA",
+  "Reusing validated artifacts",
+  "gh release create",
+  "gh api --method POST",
+  "runtime-metadata-updated",
+  "release-checksums.json?ref=master",
+  "contents: write",
+  "git merge-base --is-ancestor",
+  "archiveSha256X86_64",
+  "report-x86_64.json",
+  "sha256sum -c SHA256SUMS"
+]) assert.ok(releaseWorkflow.includes(token), "release workflow missing " + token);
 
 const candidateWorkflow = fs.readFileSync(".github/workflows/prepare-upstream-update.yml", "utf8");
 assert.ok(candidateWorkflow.includes("git ls-remote --tags https://github.com/anomalyco/opencode.git"));
