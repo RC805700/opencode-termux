@@ -5,6 +5,16 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish
+        required: true
+      source_run_id:
+        description: Successful validation run holding the candidate artifacts
+        required: true
+      candidate_sha:
+        description: Commit SHA embedded in the candidate artifact names
+        required: true
 
 permissions:
   contents: write
@@ -29,39 +39,59 @@ jobs:
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_RUN_ID: ${{ inputs.source_run_id }}
+          INPUT_SHA: ${{ inputs.candidate_sha }}
         run: |
           set -euo pipefail
           VERSION="$(python3 tools/ocver.py current)"
           EXPECTED="$(python3 tools/ocver.py tag)"
-          if [[ "$GITHUB_REF_NAME" != "$EXPECTED" ]]; then
-            echo "Refusing to publish $GITHUB_REF_NAME; source lock expects $EXPECTED" >&2
+          TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          if [[ "$TAG" != "$EXPECTED" ]]; then
+            echo "Refusing to publish $TAG; source lock expects $EXPECTED" >&2
             exit 1
           fi
-          TREE="$(git rev-parse 'HEAD^{tree}')"
-          FOUND=""
-          while read -r RUN_ID; do
+          if [[ -n "$INPUT_RUN_ID" ]]; then
+            RUN_ID="$INPUT_RUN_ID"
+            CANDIDATE_SHA="$INPUT_SHA"
             ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[].name' 2>/dev/null || true)"
-            ARM_NAME="$(grep -E '^android-arm64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
-            X86_NAME="$(grep -E '^android-x86_64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
-            [[ -n "$ARM_NAME" && -n "$X86_NAME" ]] || continue
-            CANDIDATE_SHA="${ARM_NAME#android-arm64-candidate-}"
-            [[ "$X86_NAME" == "android-x86_64-candidate-$CANDIDATE_SHA" ]] || continue
-            CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE_SHA" --jq '.commit.tree.sha' 2>/dev/null || true)"
-            if [[ "$CANDIDATE_TREE" == "$TREE" ]]; then
-              FOUND="$RUN_ID $CANDIDATE_SHA"
-              break
+            grep -Fxq "android-arm64-candidate-$CANDIDATE_SHA" <<<"$ARTIFACTS" || {
+              echo "ARM64 candidate artifact is missing from run $RUN_ID." >&2
+              exit 1
+            }
+            grep -Fxq "android-x86_64-candidate-$CANDIDATE_SHA" <<<"$ARTIFACTS" || {
+              echo "x86_64 candidate artifact is missing from run $RUN_ID." >&2
+              exit 1
+            }
+            echo "Using explicitly requested run $RUN_ID ($CANDIDATE_SHA) for $TAG."
+          else
+            TREE="$(git rev-parse 'HEAD^{tree}')"
+            FOUND=""
+            while read -r RUN_ID; do
+              ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[].name' 2>/dev/null || true)"
+              ARM_NAME="$(grep -E '^android-arm64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
+              X86_NAME="$(grep -E '^android-x86_64-candidate-[0-9a-f]{40}$' <<<"$ARTIFACTS" | head -n1 || true)"
+              [[ -n "$ARM_NAME" && -n "$X86_NAME" ]] || continue
+              CANDIDATE_SHA="${ARM_NAME#android-arm64-candidate-}"
+              [[ "$X86_NAME" == "android-x86_64-candidate-$CANDIDATE_SHA" ]] || continue
+              CANDIDATE_TREE="$(gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE_SHA" --jq '.commit.tree.sha' 2>/dev/null || true)"
+              if [[ "$CANDIDATE_TREE" == "$TREE" ]]; then
+                FOUND="$RUN_ID $CANDIDATE_SHA"
+                break
+              fi
+            done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow validate.yml --status success --limit 50 --json databaseId --jq '.[].databaseId')
+            if [[ -z "$FOUND" ]]; then
+              echo "No successful validation run with ARM64 and x86_64 archives exists for source tree $TREE." >&2
+              echo "Build and validate this commit before tagging it, or dispatch this workflow with tag, source_run_id and candidate_sha." >&2
+              exit 1
             fi
-          done < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow validate.yml --status success --limit 50 --json databaseId --jq '.[].databaseId')
-          if [[ -z "$FOUND" ]]; then
-            echo "No successful validation run with ARM64 and x86_64 archives exists for source tree $TREE." >&2
-            echo "Build and validate this commit before tagging it." >&2
-            exit 1
+            read -r RUN_ID CANDIDATE_SHA <<<"$FOUND"
+            echo "Reusing validated artifacts from run $RUN_ID ($CANDIDATE_SHA) for source tree $TREE."
           fi
-          read -r RUN_ID CANDIDATE_SHA <<<"$FOUND"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
           echo "candidate_sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Reusing validated artifacts from run $RUN_ID ($CANDIDATE_SHA) for source tree $TREE."
 
       - name: Download and verify the validated archives
         env:
@@ -120,18 +150,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.candidate.outputs.version }}
+          TAG: ${{ steps.candidate.outputs.tag }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin master
-          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || {
-            echo "Refusing to publish a commit that is not contained in master." >&2
+          git fetch --no-tags origin "+refs/tags/$TAG:refs/tags/$TAG"
+          TAG_SHA="$(git rev-parse "$TAG^{commit}")"
+          git merge-base --is-ancestor "$TAG_SHA" FETCH_HEAD || {
+            echo "Refusing to publish a tag that is not contained in master." >&2
             exit 1
           }
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists; refusing to overwrite it." >&2
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to overwrite it." >&2
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$TAG" \
             "dist/opencode-$VERSION-android-aarch64-bundle.tar.gz" \
             "dist/opencode-$VERSION-android-x86_64-bundle.tar.gz" \
             dist/SHA256SUMS dist/report.json dist/report-x86_64.json \
