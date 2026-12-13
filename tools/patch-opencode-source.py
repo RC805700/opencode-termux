@@ -127,7 +127,11 @@ def main() -> None:
         '  const latest = (selected?: Method) =>\n',
         '  const termuxLatest = Effect.tryPromise({\n'
         '    try: async (signal) => {\n'
-        '      const response = await fetch("https://raw.githubusercontent.com/RC805700/opencode-termux/master/release-checksums.json", {\n'
+        # Fetch the metadata from the latest release asset, not the raw URL:
+        # raw.githubusercontent.com is CDN-cached and briefly served the
+        # previous release's metadata after publication, which made /update
+        # report "already up to date" for a newer release.
+        '      const response = await fetch("https://github.com/RC805700/opencode-termux/releases/latest/download/release-checksums.json", {\n'
         '        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),\n'
         '        headers: { Accept: "application/json", "Cache-Control": "no-cache" },\n'
         '      })\n'

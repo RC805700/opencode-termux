@@ -416,7 +416,7 @@ PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 export OPENCODE_LAUNCHER="$PREFIX/bin/opencode"
 RUNTIME="$PREFIX/lib/opencode-termux"
 REPO_DIR="$(cat "$RUNTIME/.opencode-termux-repo-dir" 2>/dev/null || true)"
-UPDATE_URL="https://raw.githubusercontent.com/RC805700/opencode-termux/master/release-checksums.json"
+UPDATE_URL="https://github.com/RC805700/opencode-termux/releases/latest/download/release-checksums.json"
 
 # Check GitHub quietly. A network/API failure must never prevent OpenCode from starting.
 if [[ -n "$REPO_DIR" && -t 0 && -t 1 ]] && command -v curl >/dev/null 2>&1 && command -v sort >/dev/null 2>&1; then

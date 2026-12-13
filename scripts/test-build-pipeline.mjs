@@ -84,6 +84,7 @@ const updateEntry = fs.readFileSync("update.sh", "utf8");
 assert.ok(updateEntry.includes("install.sh"), "update entry point must fall back to the verified installer");
 assert.ok(updateEntry.includes('"$MANAGER" patch'), "update entry point must prefer the on-device patcher");
 assert.ok(sourcePatch.includes("release-checksums.json"), "native updater must use the installer's pinned metadata");
+assert.ok(sourcePatch.includes("releases/latest/download/release-checksums.json"), "native updater must fetch metadata from the release asset, not the CDN-cached raw URL");
 assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must invoke the Bash installer with Bash");
 assert.ok(sourcePatch.includes("actualVersion !== version"), "native and APT update paths must verify the installed version");
 assert.ok(sourcePatch.includes('item.abi !== "android"'), "Android targets must never resolve a glibc PTY asset");
