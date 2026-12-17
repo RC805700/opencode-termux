@@ -1,10 +1,10 @@
 {
-  "version": "2.5.1",
+  "version": "2.6.3",
   "sourceRepo": "RC805700/opencode-termux",
-  "sourceTag": "v2.5.1",
-  "releaseTag": "v2.5.1-2",
-  "archiveSha256": "c0edba77523efbacc1e92d19072b981d653cf94f0a62cca4a4ce7898178e9a61",
+  "sourceTag": "v2.6.3",
+  "releaseTag": "v2.6.3",
+  "archiveSha256": "9152fc6d270efa075150d465d0a5817f5ee52d1e1b65c240f98b28fb084981e5",
   "runtimeId": "android-bionic-bun-v1",
-  "archiveSha256X86_64": "2b8d6136c9d28a2a73302529f8d28a6bfc9a89bd641e7082672514f7485d0512",
-  "archiveNameX86_64": "opencode-2.5.1-android-x86_64-bundle.tar.gz"
+  "archiveSha256X86_64": "76d4ef5fed5905d8b8abdbe4e899b08d806969cad7df543b25c88f29d074566c",
+  "archiveNameX86_64": "opencode-2.6.3-android-x86_64-bundle.tar.gz"
 }
