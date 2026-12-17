@@ -85,6 +85,8 @@ assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native 
 const updateEntry = fs.readFileSync("update.sh", "utf8");
 assert.ok(updateEntry.includes("install.sh"), "update entry point must fall back to the verified installer");
 assert.ok(updateEntry.includes('"$MANAGER" patch'), "update entry point must prefer the on-device patcher");
+assert.ok(updateEntry.includes("pull --ff-only"), "update entry point must fast-forward the managed checkout before installing");
+assert.ok(updateEntry.includes("core.filemode false"), "update entry point must ignore Termux permission-bit drift");
 assert.ok(sourcePatch.includes("release-checksums.json"), "native updater must use the installer's pinned metadata");
 assert.ok(sourcePatch.includes("releases/latest/download/release-checksums.json"), "native updater must fetch metadata from the release asset, not the CDN-cached raw URL");
 assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must invoke the Bash installer with Bash");

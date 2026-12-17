@@ -37,4 +37,24 @@ fi
   echo "Error: the managed repository checkout was not found." >&2
   exit 1
 }
+
+# The installer reads the pinned release metadata from the checkout, so the
+# checkout must be advanced before installing. Without this, /update would
+# reinstall the older pinned runtime even though a newer release exists.
+if [[ ! -d "$REPO_DIR/.git" ]]; then
+  echo "Error: the managed checkout at $REPO_DIR is not a Git work tree." >&2
+  exit 1
+fi
+command -v git >/dev/null 2>&1 || { echo "Error: git is required to update the managed checkout." >&2; exit 1; }
+git -C "$REPO_DIR" config core.filemode false
+LOG="$(mktemp)"
+if git -C "$REPO_DIR" pull --ff-only >"$LOG" 2>&1; then
+  rm -f "$LOG"
+else
+  status=$?
+  cat "$LOG" >&2
+  rm -f "$LOG"
+  echo "Error: could not fast-forward the managed checkout at $REPO_DIR. Resolve local changes and retry." >&2
+  exit "$status"
+fi
 exec bash "$REPO_DIR/install.sh" "$@"
