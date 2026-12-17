@@ -196,16 +196,44 @@ def main() -> int:
         '  const musl = target.os === "linux" && target.arch === "arm64" && (target.abi === "musl" || target.abi === "android")\n',
     )
 
-    replace_once(
-        build,
+    # 2.6.3 split out binDir and the dev *.map cleanup before NativeArch.verify.
+    new_verify = (
         "  verifySimulationGraph(simulationInputs)\n"
-        "  await NativeArch.verify(path.join(outdir, name, \"bin\", item.os === \"win32\" ? `${binary}.exe` : binary), item.arch)\n",
+        '  const executableName = item.os === "win32" ? `${binary}.exe` : binary\n'
+        '  const binDir = path.join(outdir, name, "bin")\n'
+        "  // Bun writes external chunk *.map files alongside the compiled binary when splitting + sourcemap are enabled on dev.\n"
+        '  for (const file of new Bun.Glob("*.map").scanSync({ cwd: binDir })) {\n'
+        "    await rm(path.join(binDir, file), { force: true })\n"
+        "  }\n"
+        "  await NativeArch.verify(path.join(binDir, executableName), item.arch)\n"
+    )
+    new_verify_patched = (
         "  verifySimulationGraph(simulationInputs)\n"
+        '  const executableName = item.os === "win32" ? `${binary}.exe` : binary\n'
         "  // A bundle has no executable to inspect; the runtime loads the natives\n"
         "  // from the install directory instead.\n"
-        "  if (!android)\n"
-        "    await NativeArch.verify(path.join(outdir, name, \"bin\", item.os === \"win32\" ? `${binary}.exe` : binary), item.arch)\n",
+        "  if (!android) {\n"
+        '    const binDir = path.join(outdir, name, "bin")\n'
+        "    // Bun writes external chunk *.map files alongside the compiled binary when splitting + sourcemap are enabled on dev.\n"
+        '    for (const file of new Bun.Glob("*.map").scanSync({ cwd: binDir })) {\n'
+        "      await rm(path.join(binDir, file), { force: true })\n"
+        "    }\n"
+        "    await NativeArch.verify(path.join(binDir, executableName), item.arch)\n"
+        "  }\n"
     )
+    if new_verify in build.read_text(encoding="utf-8"):
+        replace_once(build, new_verify, new_verify_patched)
+    else:
+        replace_once(
+            build,
+            "  verifySimulationGraph(simulationInputs)\n"
+            "  await NativeArch.verify(path.join(outdir, name, \"bin\", item.os === \"win32\" ? `${binary}.exe` : binary), item.arch)\n",
+            "  verifySimulationGraph(simulationInputs)\n"
+            "  // A bundle has no executable to inspect; the runtime loads the natives\n"
+            "  // from the install directory instead.\n"
+            "  if (!android)\n"
+            "    await NativeArch.verify(path.join(outdir, name, \"bin\", item.os === \"win32\" ? `${binary}.exe` : binary), item.arch)\n",
+        )
 
     print(f"patch-opencode-bundle: android {args.target_arch} bundle target installed")
     return 0

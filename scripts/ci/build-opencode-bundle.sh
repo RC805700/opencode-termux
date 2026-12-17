@@ -251,10 +251,12 @@ if [ -f "$highlights_file" ]; then
 fi
 
 cd "$src/packages/cli"
+# Headless CLI build: OpenCode 2.6+ requires --skip-web-ui (or a desktop web
+# bundle) even when no browser UI is shipped in the Android runtime.
 OPENCODE_CHANNEL=latest OPENCODE_VERSION="$OPENCODE_VERSION" \
 OPENCODE_TARGET=linux-$OPENCODE_ARCH-android \
 OPENCODE_INSTALL_DIR="$install_dir" \
-  "$host_bun" run script/build.ts --skip-install
+  "$host_bun" run script/build.ts --skip-install --skip-web-ui
 cd "$ROOT"
 
 lib="$src/packages/cli/dist/cli-linux-$OPENCODE_ARCH-android/lib"
