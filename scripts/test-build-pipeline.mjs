@@ -80,7 +80,7 @@ const sourcePatch = fs.readFileSync("tools/patch-opencode-source.py", "utf8");
 assert.ok(sourcePatch.includes("RC805700/opencode-termux"), "native updater must target this repository");
 assert.ok(sourcePatch.includes('data.sourceRepo !== "RC805700/opencode-termux"'), "native updater must accept metadata published by this repository");
 assert.ok(!sourcePatch.includes("C04-wq/opencode-termux"), "native updater must not validate against the retired repository name");
-assert.ok(sourcePatch.includes("raw.githubusercontent.com/RC805700/opencode-termux/master/update.sh"), "native updater must use the Termux update entry point");
+assert.ok(sourcePatch.includes("releases/latest/download/update.sh"), "native updater must fetch update.sh from the release asset, not the CDN-cached raw URL");
 assert.ok(sourcePatch.includes('exec(["bash", installer], "4 hours")'), "native updater must execute the downloaded update entry point");
 const updateEntry = fs.readFileSync("update.sh", "utf8");
 assert.ok(updateEntry.includes("install.sh"), "update entry point must fall back to the verified installer");
@@ -179,6 +179,7 @@ for (const token of [
   "runtime-metadata-updated",
   "release-checksums.json?ref=master",
   "contents: write",
+  "dist/release-checksums.json update.sh",
   "git merge-base --is-ancestor",
   "archiveSha256X86_64",
   "report-x86_64.json",

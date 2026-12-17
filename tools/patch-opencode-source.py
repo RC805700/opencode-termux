@@ -195,7 +195,9 @@ def main() -> None:
         '        const installer = path.join(directory, "install.sh")\n'
         '        yield* runUpgrade({\n'
         '          method: "curl",\n'
-        '          command: ["curl", "-fsSL", "--retry", "3", "-o", installer, `https://raw.githubusercontent.com/RC805700/opencode-termux/master/update.sh`],\n'
+        # Fetch the update entry point from the release asset so it is not
+        # affected by raw.githubusercontent.com CDN caching.
+        '          command: ["curl", "-fsSL", "--retry", "3", "-o", installer, `https://github.com/RC805700/opencode-termux/releases/latest/download/update.sh`],\n'
         '          title: "Could not download the native Termux installer",\n'
         '        })\n'
         '        const result = yield* exec(["bash", installer], "4 hours")\n'

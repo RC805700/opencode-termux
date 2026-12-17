@@ -169,7 +169,7 @@ jobs:
             "dist/opencode-$VERSION-android-aarch64-bundle.tar.gz" \
             "dist/opencode-$VERSION-android-x86_64-bundle.tar.gz" \
             dist/SHA256SUMS dist/report.json dist/report-x86_64.json \
-            dist/supply-chain-lock.json dist/release-checksums.json \
+            dist/supply-chain-lock.json dist/release-checksums.json update.sh \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "OpenCode $VERSION for Termux (Android/Bionic)" \
