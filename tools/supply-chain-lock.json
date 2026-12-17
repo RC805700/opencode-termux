@@ -65,7 +65,7 @@
     },
     "2.6.3": {
       "bun_version": "1.4.4",
-      "opentui_version": "0.9.13",
+      "opentui_version": "0.9.18",
       "commit": "af61279cc079a90a911258eea4d20790a4ad2ac7",
       "source_sha256": "10f002e012c6ba8cf554d25d13b153dd3766142beb3ed9844062d6452116b22b"
     }
@@ -116,6 +116,11 @@
     },
     "0.9.13": {
       "commit": "81983f305f5300dbd906ccdb05cd4161128acfbe",
+      "zig_version": "0.17.1",
+      "zig_x86_64_linux_sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
+    },
+    "0.9.18": {
+      "commit": "514532afbe14fa133a3ad3ec381d7d5053b72e52",
       "zig_version": "0.17.1",
       "zig_x86_64_linux_sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
     }

@@ -39,6 +39,7 @@ assert.ok(bundlePatch.includes('choices=("aarch64", "x86_64")'), "bundle patcher
 assert.ok(bundlePatch.includes('opencode_arch = "arm64" if args.target_arch == "aarch64" else "x64"'), "bundle patcher must map Termux architectures to OpenCode target names");
 assert.ok(bundlePatch.includes('arch: "{opencode_arch}", abi: "android"'), "bundle patcher must register the selected Android architecture");
 assert.ok(bundlePatch.includes("resolveRipgrep"), "bundle patcher must keep ripgrep resolution type-safe for Android");
+assert.ok(bundlePatch.includes("new_verify"), "bundle patcher must handle the reorganized NativeArch verification anchor");
 
 const pty = fs.readFileSync("scripts/ci/build-rust-pty-android.sh", "utf8");
 assert.ok(pty.includes("EXPECTED_COMMIT"), "bun-pty source commit must be pinned and verified");
