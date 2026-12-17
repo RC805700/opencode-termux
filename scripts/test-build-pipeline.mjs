@@ -29,6 +29,7 @@ for (const token of [
   "artifacts/bundle/"
 ]) assert.ok(build.includes(token), "native build script missing " + token);
 assert.ok(build.includes("--filter 'opencode'"), "native typecheck must install root workspace development tools");
+assert.ok(build.includes("script/build.ts --skip-install --skip-web-ui"), "Android bundle build must skip the desktop web UI bundle");
 assert.ok(build.includes('export PATH="$work/host/bun-linux-x64:$PATH"'), "verified host Bun must be available to lifecycle subprocesses");
 assert.ok(build.includes('TARGET_ARCH="${TARGET_ARCH:-aarch64}"'), "runtime bundle builder must select an explicit supported architecture");
 assert.ok(build.includes('OPENCODE_ARCH="x64"'), "x86_64 must map to OpenCode x64 target naming");
