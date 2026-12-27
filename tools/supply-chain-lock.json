@@ -72,8 +72,8 @@
     "2.6.7": {
       "bun_version": "1.4.4",
       "opentui_version": "0.9.18",
-      "commit": "adc701182843aa571988547015c31c3117d3b82f",
-      "source_sha256": "7b5fc2835d724c90431023d9b0b88522c3beef33cdb878086a38b685fb89fbae"
+      "commit": "e78283a2217c8c7501c5b45a4687ab1781f8e8c2",
+      "source_sha256": "db86404bc220157d72f8751c3f61ef2a1312e90b174401d2929df7f2d490d93c"
     }
   },
   "bun_pty": {
