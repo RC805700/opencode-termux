@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current": "2.6.7",
+  "current": "2.7.0",
   "package_revision": 1,
   "opencode": {
     "2.0.26": {
@@ -74,6 +74,12 @@
       "opentui_version": "0.9.18",
       "commit": "e78283a2217c8c7501c5b45a4687ab1781f8e8c2",
       "source_sha256": "db86404bc220157d72f8751c3f61ef2a1312e90b174401d2929df7f2d490d93c"
+    },
+    "2.7.0": {
+      "bun_version": "1.4.4",
+      "opentui_version": "0.9.18",
+      "commit": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
+      "source_sha256": "320b15612a28c8e218cf9ff7ebb17127c6017576ff44a728e083296d988740b9"
     }
   },
   "bun_pty": {
